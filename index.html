@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Jadwal Pertandingan - SELEKDA IPSI KABUPATEN TEBO</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap');
+        
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: #f8fafc; 
+            color: #0f172a; 
+            margin: 0; 
+        }
+
+        /* Memastikan warna background tercetak di PDF */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .custom-scroll { overflow: auto; }
+        .custom-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .gugur-block { background-color: #e2e8f0 !important; color: #94a3b8 !important; }
+        .gugur-text { text-decoration: line-through; opacity: 0.7; }
+
+        /* PENGATURAN CETAK PDF RAPI (NATIVE BROWSER PRINT) */
+        @media print {
+            .no-print { display: none !important; }
+            
+            body { background-color: white !important; }
+            .min-h-screen, .h-screen { min-height: auto !important; height: auto !important; }
+            .flex-1 { flex: none !important; }
+            .overflow-hidden, .custom-scroll { overflow: visible !important; }
+            .shadow-lg, .shadow-sm, .shadow-md { box-shadow: none !important; }
+            #main-header { position: static !important; }
+            
+            @page { margin: 1cm; size: A4 portrait; }
+
+            table { width: 100% !important; min-width: 100% !important; border-collapse: collapse !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid !important; page-break-after: auto; }
+            thead { display: table-header-group !important; }
+            .category-group-header { page-break-after: avoid !important; break-after: avoid !important; }
+            .pool-card { page-break-inside: avoid !important; margin-bottom: 14px !important; border: 1px solid #94a3b8 !important; }
+            .section-break { page-break-before: auto; }
+            
+            th, td { border: 1px solid #94a3b8 !important; }
+            th.bg-blue-700 { background-color: #1d4ed8 !important; color: white !important; }
+            th.bg-red-700 { background-color: #b91c1c !important; color: white !important; }
+            th.bg-slate-800 { background-color: #1e293b !important; color: white !important; }
+            .bg-slate-900 { background-color: #0f172a !important; color: white !important; }
+            .bg-amber-700 { background-color: #b45309 !important; color: white !important; }
+            .bg-blue-600 { background-color: #2563eb !important; color: white !important; }
+            .bg-red-600 { background-color: #dc2626 !important; color: white !important; }
+            .bg-amber-600 { background-color: #d97706 !important; color: white !important; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- HEADER / KOP JADWAL (Tampil di Web & Cetak) -->
+    <header class="bg-white shadow-sm border-b border-slate-200 p-4 md:py-6 px-4 md:px-10 flex justify-between items-center z-10 sticky top-0" id="main-header">
+        <!-- Logo Kiri -->
+        <img src="https://iili.io/oK93Fg1.png" alt="Logo Kiri" class="h-12 w-12 md:h-20 md:w-20 object-contain shadow-md rounded-full border-2 border-slate-100">
+        
+        <div class="text-center flex-1 px-4">
+            <h1 class="text-sm md:text-2xl font-black uppercase text-amber-600 tracking-wider">Jadwal Pertandingan</h1>
+            <h2 class="text-xs md:text-xl font-extrabold text-slate-800 mt-1 uppercase tracking-widest">SELEKDA IPSI KABUPATEN TEBO</h2>
+            <p id="header-subtitle" class="text-[10px] md:text-sm font-semibold text-slate-500 mt-1 uppercase"></p>
+        </div>
+
+        <!-- Logo Kanan -->
+        <img src="https://iili.io/oK93JsV.png" alt="Logo Kanan" class="h-12 w-12 md:h-20 md:w-20 object-contain shadow-md rounded-full border-2 border-slate-100">
+    </header>
+
+    <!-- KONTROL / MENU (Hanya tampil di Web) -->
+    <div class="p-4 md:px-10 flex flex-col gap-3 bg-slate-50 border-b border-slate-200 no-print">
+        <div class="flex flex-col lg:flex-row justify-between items-center gap-3">
+            
+            <!-- Tab Mode Jadwal -->
+            <div class="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-full lg:w-auto justify-center">
+                <button onclick="setViewMode('all')" id="tab-all" class="px-4 py-2 rounded-lg text-xs font-extrabold uppercase transition-all bg-slate-800 text-white">
+                    Semua Jadwal
+                </button>
+                <button onclick="setViewMode('tgr')" id="tab-tgr" class="px-4 py-2 rounded-lg text-xs font-extrabold uppercase transition-all text-slate-600 hover:bg-slate-100">
+                    Kategori Peserta (Pool)
+                </button>
+                <button onclick="setViewMode('tanding')" id="tab-tanding" class="px-4 py-2 rounded-lg text-xs font-extrabold uppercase transition-all text-slate-600 hover:bg-slate-100">
+                    Tanding (Bracket)
+                </button>
+            </div>
+
+            <!-- Kontrol Arena, Paginasi & Cetak -->
+            <div class="flex flex-wrap items-center justify-center gap-3 w-full lg:w-auto">
+                <!-- Pilih Gelanggang / Arena Operator -->
+                <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-xs">
+                    <span class="font-extrabold text-slate-500 uppercase text-[10px]">Arena:</span>
+                    <select id="arena-select" onchange="switchArena(this.value)" class="font-extrabold text-slate-800 bg-transparent focus:outline-none cursor-pointer uppercase">
+                        <option value="">DEFAULT (ROOT)</option>
+                        <option value="gelanggang_a">GELANGGANG A</option>
+                        <option value="gelanggang_b">GELANGGANG B</option>
+                        <option value="gelanggang_c">GELANGGANG C</option>
+                        <option value="gelanggang_d">GELANGGANG D</option>
+                    </select>
+                </div>
+
+                <!-- Paginasi Tanding -->
+                <div id="pagination-controls" class="flex items-center gap-2 font-bold text-xs">
+                    <button onclick="prevPage()" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 transition-colors"><i class="fas fa-chevron-left"></i></button>
+                    <span id="page-info" class="px-4 py-2 bg-white border border-slate-200 rounded shadow-sm">Hal 1 / 1</span>
+                    <button onclick="nextPage()" class="px-4 py-2 bg-slate-200 rounded hover:bg-slate-300 transition-colors"><i class="fas fa-chevron-right"></i></button>
+                </div>
+
+                <!-- Tombol Cetak PDF -->
+                <button onclick="cetakPDF()" class="w-full sm:w-auto bg-amber-600 text-white font-black text-xs px-6 py-3 rounded-xl shadow-md hover:bg-amber-700 active:scale-95 transition-all flex items-center justify-center gap-2 border-b-4 border-amber-800">
+                    <i class="fas fa-print text-lg"></i> <span>CETAK PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter Dinamis Berdasarkan Kategori Peserta -->
+        <div id="tgr-controls" class="flex flex-col gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs">
+            <!-- Tombol Kategori Cepat dari Data Peserta -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-slate-700 uppercase text-[11px] mr-1">Kategori Peserta:</span>
+                <div id="category-pills-container" class="flex flex-wrap items-center gap-1.5">
+                    <!-- Pill kategori di-render otomatis dari data peserta -->
+                </div>
+            </div>
+
+            <!-- Filter Lanjutan (Detail Kategori, Usia, Gender, Pool, Urutan) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-200/70">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="tgr-category-select" onchange="changeTgrCategory(this.value)" class="bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                        <option value="ALL">Semua Detail Kategori</option>
+                    </select>
+
+                    <select id="tgr-usia-select" onchange="changeTgrUsia(this.value)" class="bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                        <option value="ALL">Semua Usia</option>
+                    </select>
+
+                    <select id="tgr-gender-select" onchange="changeTgrGender(this.value)" class="bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                        <option value="ALL">Semua Gender</option>
+                    </select>
+
+                    <select id="tgr-pool-select" onchange="changeTgrPool(this.value)" class="bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 uppercase">
+                        <option value="ALL">Semua Pool</option>
+                    </select>
+
+                    <select id="tgr-sort-select" onchange="changeTgrSort(this.value)" class="bg-white border border-amber-300 rounded-lg px-3 py-1.5 font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="undi">Urut: No. Undi &amp; Partai</option>
+                        <option value="rank">Urut: Peringkat / Skor Tertinggi</option>
+                    </select>
+                </div>
+
+                <div class="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Sinkron Otomatis Data Operator</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 p-4 md:px-10 flex flex-col gap-8">
+
+        <!-- BAGIAN 1: JADWAL DIKELOMPOKKAN BERDASARKAN KATEGORI PESERTA -->
+        <section id="tgr-section" class="flex flex-col gap-5">
+            <div class="flex items-center justify-between border-b-2 border-amber-600 pb-2">
+                <div>
+                    <h3 class="text-sm md:text-lg font-black uppercase text-slate-800 tracking-wide">
+                        Jadwal Berdasarkan Kategori Peserta (Sistem Pool)
+                    </h3>
+                    <p class="text-[11px] font-semibold text-slate-500">Dikelompokkan otomatis sesuai kategori masing-masing peserta dari Operator</p>
+                </div>
+                <span id="tgr-summary-badge" class="bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">
+                    0 Kategori • 0 Peserta
+                </span>
+            </div>
+
+            <div id="tgr-pools-container" class="flex flex-col gap-8">
+                <!-- Daftar Kategori & Pool dirender melalui JS -->
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: JADWAL TANDING (SISTEM BRACKET / GUGUR) -->
+        <section id="tanding-section" class="flex flex-col gap-4 section-break">
+            <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2">
+                <div>
+                    <h3 class="text-sm md:text-lg font-black uppercase text-slate-800 tracking-wide">
+                        Jadwal Kategori Tanding (Sistem Gugur)
+                    </h3>
+                    <p class="text-[11px] font-semibold text-slate-500">Pertandingan Sudut Biru vs Sudut Merah</p>
+                </div>
+                <span id="tanding-summary-badge" class="bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">
+                    0 Partai
+                </span>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
+                        <thead class="bg-slate-800 text-white uppercase text-[10px] tracking-wider">
+                            <tr>
+                                <th class="p-3 text-center border-r border-slate-700 w-12">No</th>
+                                <th class="p-3 text-center border-r border-slate-700 w-24">Fase</th>
+                                <th class="p-3 text-center border-r border-slate-700 w-20">Partai</th>
+                                <th class="p-3 text-center border-r border-slate-700 bg-blue-700 w-64">Sudut Biru</th>
+                                <th class="p-3 text-center border-r border-slate-700">Kelas Tanding</th>
+                                <th class="p-3 text-center border-r border-slate-700 bg-red-700 w-64">Sudut Merah</th>
+                                <th class="p-3 text-center w-32">Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="text-xs font-semibold text-slate-700">
+                            <!-- Data kerangka Tanding dirender melalui JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESAN KOSONG GLOBAL -->
+        <div id="empty-global" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center text-slate-400 font-bold uppercase text-sm">
+            Data Jadwal Belum Tersedia di Operator
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB9RFDlKuz847kg3w9kythUU3wRSIqyV5A",
+            authDomain: "tgrwarscoring.firebaseapp.com",
+            databaseURL: "https://tgrwarscoring-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "tgrwarscoring",
+            storageBucket: "tgrwarscoring.firebasestorage.app",
+            messagingSenderId: "647729469936",
+            appId: "1:647729469936:web:6d29a60a42067ac38d6535"
+        };
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // Baca parameter ?arena= atau ?gelanggang= (sesuai Operator)
+        const URL_PARAMS = new URLSearchParams(window.location.search);
+        let currentArena = (URL_PARAMS.get('arena') || URL_PARAMS.get('gelanggang') || '').trim();
+        if (currentArena) {
+            const arenaSelect = document.getElementById('arena-select');
+            if (![...arenaSelect.options].some(o => o.value === currentArena)) {
+                const opt = document.createElement('option');
+                opt.value = currentArena;
+                opt.text = currentArena.replace(/_/g, ' ').toUpperCase();
+                arenaSelect.appendChild(opt);
+            }
+            arenaSelect.value = currentArena;
+        }
+
+        function dbPath(subPath) {
+            return currentArena ? `${currentArena}/${subPath}` : subPath;
+        }
+
+        let operatorPoolMatches = [];
+        let tandingMatches = [];
+        let parentLinks = {};
+
+        let currentPage = 1;
+        const itemsPerPage = 20;
+        let isPrinting = false;
+
+        let viewMode = 'all'; // 'all' | 'tgr' | 'tanding'
+        let selectedMainKategori = 'ALL'; // Filter berdasarkan field m.kategori (TUNGGAL, GANDA, REGU, dll)
+        let selectedTgrCategory = 'ALL';  // Filter berdasarkan katFull
+        let selectedTgrUsia = 'ALL';
+        let selectedTgrGender = 'ALL';
+        let selectedTgrPool = 'ALL';
+        let tgrSortMode = 'undi'; // 'undi' | 'rank'
+
+        let unsubOperatorMatches = null;
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Normalisasi data jadwal Pool sesuai struktur Operator
+        function normalizeOperatorPoolItem(partaiKey, raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const m = raw;
+            const nama = (m.nama || m.namaBiru || '').toString().trim().toUpperCase();
+            if (!nama) return null;
+
+            const kontingen = (m.kontingen || m.kontBiru || '-').toString().trim().toUpperCase() || '-';
+            const kategori = (m.kategori || 'UMUM').toString().trim().toUpperCase();
+            const usia = (m.usia || '').toString().trim().toUpperCase();
+            const gender = (m.gender || '').toString().trim().toUpperCase();
+            const pool = (m.pool || 'POOL A').toString().trim().toUpperCase();
+            const fase = (m.fase || m.babak || 'PENYISIHAN').toString().trim().toUpperCase();
+            const noUndi = Number(m.noUndi) || 1;
+            const status = (m.status || m.blueStatus || 'idle').toString().trim().toLowerCase();
+            const nilai = m.nilai !== undefined ? parseFloat(m.nilai) : (m.blueScore !== undefined ? parseFloat(m.blueScore) : 0);
+            const waktu = m.waktu || m.blueTime || '-';
+            const stdev = m.stdev !== undefined ? m.stdev : m.blueStdev;
+            const rank = m.rank || null;
+            const katFull = `${kategori} ${usia} ${gender}`.replace(/\s+/g, ' ').trim();
+
+            return {
+                partai: String(m.partai || partaiKey),
+                nama,
+                kontingen,
+                kategori,
+                usia,
+                gender,
+                katFull,
+                pool,
+                fase,
+                noUndi,
+                status,
+                nilai: isNaN(nilai) ? 0 : nilai,
+                waktu,
+                stdev,
+                rank
+            };
+        }
+
+        // -------------------------------------------------------------
+        // LISTENER FIREBASE: DATA OPERATOR
+        // -------------------------------------------------------------
+        function subscribeOperatorMatches() {
+            if (unsubOperatorMatches) {
+                unsubOperatorMatches();
+                unsubOperatorMatches = null;
+            }
+
+            const opRef = ref(database, dbPath('matches'));
+            unsubOperatorMatches = onValue(opRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    operatorPoolMatches = Object.keys(data)
+                        .map(key => normalizeOperatorPoolItem(key, data[key]))
+                        .filter(Boolean)
+                        .sort((a, b) => (Number(a.partai) || 0) - (Number(b.partai) || 0));
+                } else {
+                    operatorPoolMatches = [];
+                }
+                populateTgrFilters();
+                updateSectionVisibility();
+                renderTgrPools();
+            });
+        }
+
+        // -------------------------------------------------------------
+        // LISTENER FIREBASE: DATA TANDING (BRACKET)
+        // -------------------------------------------------------------
+        const tandingRef = ref(database, 'pencak_scoring_state');
+        onValue(tandingRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data && data.matches) {
+                tandingMatches = data.matches
+                    .filter(m => m && (m.m || m.b))
+                    .sort((a, b) => (parseInt(a.p) || 0) - (parseInt(b.p) || 0));
+            } else {
+                tandingMatches = [];
+            }
+            buildTreeLinks();
+            updateSectionVisibility();
+            renderTandingTable();
+        });
+
+        subscribeOperatorMatches();
+
+        // -------------------------------------------------------------
+        // KONTROL UI
+        // -------------------------------------------------------------
+        window.switchArena = function(arenaVal) {
+            currentArena = arenaVal;
+            subscribeOperatorMatches();
+        };
+
+        window.setViewMode = function(mode) {
+            viewMode = mode;
+            ['all', 'tgr', 'tanding'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === mode) {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-extrabold uppercase transition-all bg-slate-800 text-white";
+                } else {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-extrabold uppercase transition-all text-slate-600 hover:bg-slate-100";
+                }
+            });
+            updateSectionVisibility();
+        };
+
+        function changeMainKategori(val) {
+            selectedMainKategori = val;
+            selectedTgrCategory = 'ALL'; // Reset detail kategori agar sinkron
+            populateTgrFilters();
+            updateSectionVisibility();
+            renderTgrPools();
+        }
+
+        window.changeTgrCategory = function(val) {
+            selectedTgrCategory = val;
+            updateSectionVisibility();
+            renderTgrPools();
+        };
+
+        window.changeTgrUsia = function(val) {
+            selectedTgrUsia = val;
+            updateSectionVisibility();
+            renderTgrPools();
+        };
+
+        window.changeTgrGender = function(val) {
+            selectedTgrGender = val;
+            updateSectionVisibility();
+            renderTgrPools();
+        };
+
+        window.changeTgrPool = function(val) {
+            selectedTgrPool = val;
+            renderTgrPools();
+        };
+
+        window.changeTgrSort = function(val) {
+            tgrSortMode = val;
+            renderTgrPools();
+        };
+
+        function updateSectionVisibility() {
+            const tgrSection = document.getElementById('tgr-section');
+            const tandingSection = document.getElementById('tanding-section');
+            const paginationControls = document.getElementById('pagination-controls');
+            const tgrControls = document.getElementById('tgr-controls');
+            const emptyGlobal = document.getElementById('empty-global');
+            const subtitle = document.getElementById('header-subtitle');
+
+            const arenaLabel = currentArena ? ` • ${currentArena.replace(/_/g, ' ').toUpperCase()}` : '';
+
+            // Label kategori aktif untuk header subtitle
+            let activeCatParts = [];
+            if (selectedTgrCategory !== 'ALL') {
+                activeCatParts.push(selectedTgrCategory);
+            } else {
+                if (selectedMainKategori !== 'ALL') activeCatParts.push(selectedMainKategori);
+                if (selectedTgrUsia !== 'ALL') activeCatParts.push(selectedTgrUsia);
+                if (selectedTgrGender !== 'ALL') activeCatParts.push(selectedTgrGender);
+            }
+            const catText = activeCatParts.length > 0 ? `KATEGORI ${activeCatParts.join(' ')}` : 'SEMUA KATEGORI PESERTA';
+
+            if (operatorPoolMatches.length === 0 && tandingMatches.length === 0) {
+                tgrSection.classList.add('hidden');
+                tandingSection.classList.add('hidden');
+                paginationControls.classList.add('hidden');
+                emptyGlobal.classList.remove('hidden');
+                subtitle.innerText = arenaLabel ? arenaLabel.replace(' • ', '') : '';
+                return;
+            }
+
+            emptyGlobal.classList.add('hidden');
+
+            let showTgr = false;
+            let showTanding = false;
+
+            if (viewMode === 'tgr') {
+                showTgr = true;
+                showTanding = false;
+                subtitle.innerText = `${catText} (SISTEM POOL)${arenaLabel}`;
+            } else if (viewMode === 'tanding') {
+                showTgr = false;
+                showTanding = true;
+                subtitle.innerText = `JADWAL KATEGORI TANDING (SISTEM GUGUR)${arenaLabel}`;
+            } else {
+                showTgr = operatorPoolMatches.length > 0;
+                showTanding = tandingMatches.length > 0;
+                if (showTgr && showTanding) {
+                    subtitle.innerText = `TANDING (BRACKET) & ${catText} (POOL)${arenaLabel}`;
+                } else if (showTgr) {
+                    subtitle.innerText = `${catText} (SISTEM POOL)${arenaLabel}`;
+                } else {
+                    subtitle.innerText = `JADWAL KATEGORI TANDING (SISTEM GUGUR)${arenaLabel}`;
+                }
+            }
+
+            tgrSection.classList.toggle('hidden', !showTgr);
+            tandingSection.classList.toggle('hidden', !showTanding);
+            paginationControls.classList.toggle('hidden', !showTanding);
+            tgrControls.classList.toggle('hidden', viewMode === 'tanding');
+        }
+
+        // -------------------------------------------------------------
+        // FILTER & PENGELOMPOKAN BERDASARKAN KATEGORI PESERTA
+        // -------------------------------------------------------------
+        function populateTgrFilters() {
+            // 1. Tombol Pill Kategori Utama (diambil dinamis dari m.kategori peserta)
+            const pillsContainer = document.getElementById('category-pills-container');
+            const mainKatCounts = new Map();
+            operatorPoolMatches.forEach(m => {
+                mainKatCounts.set(m.kategori, (mainKatCounts.get(m.kategori) || 0) + 1);
+            });
+            const mainCategories = Array.from(mainKatCounts.keys()).sort();
+
+            if (!mainCategories.includes(selectedMainKategori)) {
+                selectedMainKategori = 'ALL';
+            }
+
+            pillsContainer.innerHTML = '';
+
+            const addPill = (value, label, count) => {
+                const btn = document.createElement('button');
+                const isActive = selectedMainKategori === value;
+                btn.type = 'button';
+                btn.className = `px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase transition-all border ${
+                    isActive
+                        ? 'bg-amber-600 text-white border-amber-700 shadow-sm'
+                        : 'bg-white text-slate-700 border-amber-300 hover:bg-amber-100'
+                }`;
+                btn.textContent = `${label} (${count})`;
+                btn.addEventListener('click', () => changeMainKategori(value));
+                pillsContainer.appendChild(btn);
+            };
+
+            addPill('ALL', 'SEMUA', operatorPoolMatches.length);
+            mainCategories.forEach(cat => addPill(cat, cat, mainKatCounts.get(cat)));
+
+            // 2. Filter Dropdown Detail berdasarkan peserta yang cocok dengan Kategori Utama
+            const scopedItems = selectedMainKategori === 'ALL'
+                ? operatorPoolMatches
+                : operatorPoolMatches.filter(m => m.kategori === selectedMainKategori);
+
+            const catSelect = document.getElementById('tgr-category-select');
+            const usiaSelect = document.getElementById('tgr-usia-select');
+            const genderSelect = document.getElementById('tgr-gender-select');
+            const poolSelect = document.getElementById('tgr-pool-select');
+
+            const fullCategories = [...new Set(scopedItems.map(m => m.katFull).filter(Boolean))].sort();
+            const usias = [...new Set(scopedItems.map(m => m.usia).filter(Boolean))].sort();
+            const genders = [...new Set(scopedItems.map(m => m.gender).filter(Boolean))].sort();
+            const pools = [...new Set(scopedItems.map(m => m.pool).filter(Boolean))].sort();
+
+            const fillSelect = (el, allLabel, items, prevVal) => {
+                el.innerHTML = `<option value="ALL">${allLabel} (${items.length})</option>`;
+                items.forEach(val => {
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = val;
+                    el.appendChild(opt);
+                });
+                const nextVal = items.includes(prevVal) ? prevVal : 'ALL';
+                el.value = nextVal;
+                return nextVal;
+            };
+
+            selectedTgrCategory = fillSelect(catSelect, 'Semua Detail Kategori', fullCategories, selectedTgrCategory);
+            selectedTgrUsia = fillSelect(usiaSelect, 'Semua Usia', usias, selectedTgrUsia);
+            selectedTgrGender = fillSelect(genderSelect, 'Semua Gender', genders, selectedTgrGender);
+            selectedTgrPool = fillSelect(poolSelect, 'Semua Pool', pools, selectedTgrPool);
+        }
+
+        function computeGroupedCategoriesFromOperator() {
+            // Struktur: Map<katFull, { category, kategori, usia, gender, totalParticipants, poolsMap }>
+            const categoryMap = new Map();
+
+            operatorPoolMatches.forEach(item => {
+                if (selectedMainKategori !== 'ALL' && item.kategori !== selectedMainKategori) return;
+                if (selectedTgrCategory !== 'ALL' && item.katFull !== selectedTgrCategory) return;
+                if (selectedTgrUsia !== 'ALL' && item.usia !== selectedTgrUsia) return;
+                if (selectedTgrGender !== 'ALL' && item.gender !== selectedTgrGender) return;
+                if (selectedTgrPool !== 'ALL' && item.pool !== selectedTgrPool) return;
+
+                if (!categoryMap.has(item.katFull)) {
+                    categoryMap.set(item.katFull, {
+                        category: item.katFull,
+                        kategori: item.kategori,
+                        usia: item.usia,
+                        gender: item.gender,
+                        totalParticipants: 0,
+                        poolsMap: new Map()
+                    });
+                }
+
+                const catGroup = categoryMap.get(item.katFull);
+                catGroup.totalParticipants++;
+
+                const poolKey = `${item.pool}|||${item.fase}`;
+                if (!catGroup.poolsMap.has(poolKey)) {
+                    catGroup.poolsMap.set(poolKey, {
+                        poolName: item.pool,
+                        fase: item.fase,
+                        participants: []
+                    });
+                }
+                catGroup.poolsMap.get(poolKey).participants.push(item);
+            });
+
+            const categories = Array.from(categoryMap.values()).sort((a, b) => a.category.localeCompare(b.category));
+
+            categories.forEach(catGroup => {
+                const pools = Array.from(catGroup.poolsMap.values()).sort((a, b) => a.poolName.localeCompare(b.poolName));
+
+                pools.forEach(g => {
+                    const scored = g.participants
+                        .filter(x => x.status === 'saved' || x.status === 'finish')
+                        .sort((a, b) => {
+                            if (b.nilai !== a.nilai) return b.nilai - a.nilai;
+                            const sdA = (a.stdev !== undefined && a.stdev !== null && !isNaN(parseFloat(a.stdev))) ? parseFloat(a.stdev) : 999;
+                            const sdB = (b.stdev !== undefined && b.stdev !== null && !isNaN(parseFloat(b.stdev))) ? parseFloat(b.stdev) : 999;
+                            if (sdA !== sdB) return sdA - sdB;
+                            return a.noUndi - b.noUndi;
+                        });
+
+                    const computedRankMap = {};
+                    scored.forEach((s, idx) => {
+                        computedRankMap[s.partai] = s.rank || (idx + 1);
+                    });
+
+                    g.participants = g.participants.map(p => ({
+                        ...p,
+                        computedRank: computedRankMap[p.partai] || null
+                    }));
+
+                    if (tgrSortMode === 'rank') {
+                        g.participants.sort((a, b) => {
+                            if (a.computedRank && b.computedRank) return a.computedRank - b.computedRank;
+                            if (a.computedRank) return -1;
+                            if (b.computedRank) return 1;
+                            return (a.noUndi - b.noUndi) || ((Number(a.partai) || 0) - (Number(b.partai) || 0));
+                        });
+                    } else {
+                        g.participants.sort((a, b) => (a.noUndi - b.noUndi) || ((Number(a.partai) || 0) - (Number(b.partai) || 0)));
+                    }
+                });
+
+                catGroup.pools = pools;
+            });
+
+            return categories;
+        }
+
+        function getStatusBadgeHtml(status) {
+            if (status === 'fight') {
+                return `<span class="no-print inline-block mt-1 bg-amber-400 text-slate-900 font-black text-[9px] px-2 py-0.5 rounded uppercase animate-pulse">Sedang Tampil</span>`;
+            }
+            if (status === 'ready') {
+                return `<span class="no-print inline-block mt-1 bg-sky-100 text-sky-800 border border-sky-300 font-bold text-[9px] px-2 py-0.5 rounded uppercase">Ready</span>`;
+            }
+            if (status === 'saved' || status === 'finish') {
+                return `<span class="no-print inline-block mt-1 bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[9px] px-2 py-0.5 rounded uppercase">Selesai</span>`;
+            }
+            return '';
+        }
+
+        function renderTgrPools() {
+            const container = document.getElementById('tgr-pools-container');
+            const badge = document.getElementById('tgr-summary-badge');
+
+            const categoryGroups = computeGroupedCategoriesFromOperator();
+            const totalParticipants = categoryGroups.reduce((sum, c) => sum + c.totalParticipants, 0);
+            const totalPools = categoryGroups.reduce((sum, c) => sum + c.pools.length, 0);
+
+            badge.innerText = `${categoryGroups.length} Kategori • ${totalPools} Pool • ${totalParticipants} Peserta`;
+
+            if (categoryGroups.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-10 text-center text-slate-400 font-bold uppercase text-xs">
+                        Belum Ada Peserta untuk Kategori yang Dipilih
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+
+            categoryGroups.forEach(catGroup => {
+                const sectionWrapper = document.createElement('div');
+                sectionWrapper.className = "flex flex-col gap-4";
+
+                const metaBadges = [
+                    `<span class="bg-amber-500 text-slate-900 font-black text-[11px] px-2.5 py-0.5 rounded uppercase">${escapeHTML(catGroup.kategori)}</span>`,
+                    catGroup.usia ? `<span class="bg-slate-700 text-white font-bold text-[11px] px-2.5 py-0.5 rounded uppercase">${escapeHTML(catGroup.usia)}</span>` : '',
+                    catGroup.gender ? `<span class="bg-sky-600 text-white font-bold text-[11px] px-2.5 py-0.5 rounded uppercase">${escapeHTML(catGroup.gender)}</span>` : ''
+                ].filter(Boolean).join('');
+
+                // Header Kelompok Kategori Peserta
+                const catHeader = document.createElement('div');
+                catHeader.className = "category-group-header bg-slate-900 text-white rounded-xl px-4 py-3 flex flex-wrap justify-between items-center gap-2 shadow-sm";
+                catHeader.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kategori:</span>
+                        ${metaBadges}
+                        <h4 class="font-black text-xs md:text-base uppercase tracking-wide ml-1">${escapeHTML(catGroup.category)}</h4>
+                    </div>
+                    <span class="text-[11px] font-bold bg-slate-800 border border-slate-700 px-3 py-1 rounded-full text-amber-400">
+                        ${catGroup.pools.length} Pool • ${catGroup.totalParticipants} Peserta
+                    </span>
+                `;
+                sectionWrapper.appendChild(catHeader);
+
+                // Render Pool di dalam Kategori Peserta tersebut
+                catGroup.pools.forEach(pool => {
+                    const card = document.createElement('div');
+                    card.className = "pool-card bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden";
+
+                    const rowsHtml = pool.participants.map(p => {
+                        const hasScore = p.status === 'saved' || p.status === 'finish';
+                        const isFighting = p.status === 'fight';
+
+                        const scoreHtml = hasScore
+                            ? `<div class="font-black text-sm text-amber-700">${escapeHTML(p.nilai.toFixed(3))}</div>
+                               <div class="text-[9px] font-semibold text-slate-500">${escapeHTML(p.waktu || '-')}</div>`
+                            : `<div class="w-20 h-7 bg-white border-2 border-amber-500 rounded shadow-sm mx-auto"></div>`;
+
+                        const rankHtml = (hasScore && p.computedRank)
+                            ? `<span class="inline-block px-2.5 py-1 rounded font-black text-[10px] ${
+                                    p.computedRank === 1 ? 'bg-amber-400 text-slate-900' :
+                                    p.computedRank === 2 ? 'bg-slate-200 text-slate-800' :
+                                    p.computedRank === 3 ? 'bg-amber-700 text-white' :
+                                    'bg-slate-100 text-slate-700'
+                               }">JUARA ${p.computedRank}</span>`
+                            : `<div class="w-10 h-7 bg-white border-2 border-slate-300 rounded shadow-sm mx-auto"></div>`;
+
+                        return `
+                            <tr class="border-b border-slate-200 transition-colors ${isFighting ? 'bg-amber-50' : 'hover:bg-slate-50'}">
+                                <td class="p-3 border-r border-slate-200 text-center font-black text-base text-slate-800">${escapeHTML(p.noUndi)}</td>
+                                <td class="p-3 border-r border-slate-200 text-center font-black text-sm text-amber-700">${escapeHTML(p.partai)}</td>
+                                <td class="p-3 border-r border-slate-200 text-left">
+                                    <div class="font-black text-sm uppercase text-slate-800">${escapeHTML(p.nama)}</div>
+                                    ${getStatusBadgeHtml(p.status)}
+                                </td>
+                                <td class="p-3 border-r border-slate-200 text-center">
+                                    <span class="font-bold text-xs uppercase text-slate-600">${escapeHTML(p.kontingen)}</span>
+                                </td>
+                                <td class="p-3 border-r border-slate-200 text-center">
+                                    <span class="bg-slate-100 px-2.5 py-1 rounded border border-slate-200 font-bold uppercase text-[10px] text-slate-700 whitespace-nowrap">${escapeHTML(p.katFull)}</span>
+                                </td>
+                                <td class="p-3 border-r border-slate-200 text-center">
+                                    ${scoreHtml}
+                                </td>
+                                <td class="p-3 text-center">
+                                    ${rankHtml}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    card.innerHTML = `
+                        <div class="bg-amber-700 text-white px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-white text-amber-800 font-black text-[11px] px-2.5 py-0.5 rounded uppercase">${escapeHTML(pool.poolName)}</span>
+                                <span class="font-extrabold text-xs uppercase tracking-wider">${escapeHTML(catGroup.category)}</span>
+                                <span class="text-[10px] font-bold bg-amber-900/50 px-2 py-0.5 rounded uppercase">${escapeHTML(pool.fase)}</span>
+                            </div>
+                            <span class="text-[11px] font-bold bg-amber-800/70 px-3 py-0.5 rounded-full">
+                                ${pool.participants.length} Peserta
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto custom-scroll">
+                            <table class="w-full text-left border-collapse min-w-[750px]">
+                                <thead class="bg-slate-800 text-white uppercase text-[10px] tracking-wider">
+                                    <tr>
+                                        <th class="p-3 text-center border-r border-slate-700 w-20">No. Undi</th>
+                                        <th class="p-3 text-center border-r border-slate-700 w-20">Partai</th>
+                                        <th class="p-3 text-left border-r border-slate-700">Nama Pesilat / Tim</th>
+                                        <th class="p-3 text-center border-r border-slate-700 w-52">Kontingen</th>
+                                        <th class="p-3 text-center border-r border-slate-700 w-44">Kategori Peserta</th>
+                                        <th class="p-3 text-center border-r border-slate-700 w-28">Nilai / Score</th>
+                                        <th class="p-3 text-center w-24">Juara</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-xs font-semibold text-slate-700">
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    sectionWrapper.appendChild(card);
+                });
+
+                container.appendChild(sectionWrapper);
+            });
+        }
+
+        // -------------------------------------------------------------
+        // LOGIKA PENENTUAN FASE TANDING (BRACKET)
+        // -------------------------------------------------------------
+        function buildTreeLinks() {
+            parentLinks = {};
+            const sanitize = str => (str || "").toUpperCase().trim();
+
+            tandingMatches.forEach(m => {
+                const matchB = (m.b || "").match(/PEMENANG PARTAI (\d+)/i);
+                const matchM = (m.m || "").match(/PEMENANG PARTAI (\d+)/i);
+                
+                if (matchB) parentLinks[parseInt(matchB[1])] = m.p;
+                if (matchM) parentLinks[parseInt(matchM[1])] = m.p;
+            });
+
+            [...tandingMatches].sort((a, b) => (parseInt(a.p) || 0) - (parseInt(b.p) || 0)).forEach(m => {
+                if (!parentLinks[m.p]) {
+                    const names = [];
+                    const bName = sanitize(m.b);
+                    const mName = sanitize(m.m);
+                    
+                    if (bName && bName !== 'BYE' && !bName.includes('PEMENANG')) names.push(bName);
+                    if (mName && mName !== 'BYE' && !mName.includes('PEMENANG')) names.push(mName);
+
+                    for (const pName of names) {
+                        const nextMatch = tandingMatches.find(later =>
+                            parseInt(later.p) > parseInt(m.p) &&
+                            later.kelas === m.kelas && later.cat === m.cat && later.gender === m.gender &&
+                            (sanitize(later.b) === pName || sanitize(later.m) === pName)
+                        );
+                        if (nextMatch) {
+                            parentLinks[m.p] = nextMatch.p;
+                            break; 
+                        }
+                    }
+                }
+            });
+        }
+
+        function getPhase(matchId) {
+            let depth = 0;
+            let currentId = matchId;
+            
+            while (parentLinks[currentId]) {
+                depth++;
+                currentId = parentLinks[currentId];
+            }
+
+            if (depth === 0) return { name: "FINAL", class: "text-black" };
+            if (depth === 1) return { name: "SEMI FINAL", class: "text-black" };
+            if (depth === 2) return { name: "PEREMPAT FINAL", class: "text-black" };
+            return { name: "PENYISIHAN", class: "text-black" };
+        }
+
+        // -------------------------------------------------------------
+        // RENDER TABEL TANDING (BRACKET)
+        // -------------------------------------------------------------
+        window.prevPage = function() {
+            if (currentPage > 1) { 
+                currentPage--; 
+                forceRebuild();
+                renderTandingTable(); 
+            }
+        }
+
+        window.nextPage = function() {
+            const totalPages = Math.ceil(tandingMatches.length / itemsPerPage);
+            if (currentPage < totalPages) { 
+                currentPage++; 
+                forceRebuild(); 
+                renderTandingTable(); 
+            }
+        }
+
+        function forceRebuild() {
+            document.getElementById('table-body').innerHTML = '';
+        }
+
+        function renderTandingTable() {
+            const tbody = document.getElementById('table-body');
+            const pageInfo = document.getElementById('page-info');
+            const badge = document.getElementById('tanding-summary-badge');
+
+            badge.innerText = `${tandingMatches.length} Partai`;
+            
+            if (tandingMatches.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center p-10 text-slate-400 font-bold uppercase">Data Pertandingan Tanding Belum Tersedia</td></tr>`;
+                pageInfo.innerText = "Hal 1 / 1";
+                return;
+            }
+
+            const totalPages = Math.ceil(tandingMatches.length / itemsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages;
+            pageInfo.innerText = `Hal ${currentPage} / ${totalPages}`;
+
+            let paginatedMatches = [];
+            let startIdx = 0;
+            
+            if (isPrinting) {
+                paginatedMatches = tandingMatches;
+            } else {
+                startIdx = (currentPage - 1) * itemsPerPage;
+                const endIdx = startIdx + itemsPerPage;
+                paginatedMatches = tandingMatches.slice(startIdx, endIdx);
+            }
+
+            if (tbody.children.length !== paginatedMatches.length || (tbody.children[0] && tbody.children[0].children.length === 1)) {
+                tbody.innerHTML = '';
+                paginatedMatches.forEach(() => {
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b border-slate-200 hover:bg-slate-50 transition-colors duration-200";
+                    tr.innerHTML = `
+                        <td class="col-no p-3 border-r border-slate-200 text-center font-bold text-slate-500"></td>
+                        <td class="col-phase p-3 border-r border-slate-200 text-center text-[10px] font-black uppercase leading-tight"></td>
+                        <td class="col-partai p-3 border-r border-slate-200 text-center font-black text-lg text-slate-700"></td>
+                        
+                        <td class="col-blue-box p-3 border-r border-slate-200 text-center transition-colors">
+                            <div class="col-blue-name font-black text-sm uppercase"></div>
+                            <div class="col-blue-kontingen text-[9px] mt-1 font-semibold opacity-90"></div>
+                        </td>
+                        
+                        <td class="p-3 border-r border-slate-200 text-center">
+                            <span class="col-kelas bg-slate-100 px-3 py-1 rounded border border-slate-200 font-bold uppercase text-[10px] text-slate-600 whitespace-nowrap"></span>
+                        </td>
+                        
+                        <td class="col-red-box p-3 border-r border-slate-200 text-center transition-colors">
+                            <div class="col-red-name font-black text-sm uppercase"></div>
+                            <div class="col-red-kontingen text-[9px] mt-1 font-semibold opacity-90"></div>
+                        </td>
+                        
+                        <td class="p-3 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <div class="w-7 h-7 bg-white border-2 border-blue-600 rounded shadow-sm"></div>
+                                <span class="text-slate-400 font-bold text-[10px]">-</span>
+                                <div class="w-7 h-7 bg-white border-2 border-red-600 rounded shadow-sm"></div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            paginatedMatches.forEach((match, index) => {
+                const tr = tbody.children[index];
+                const globalIndex = isPrinting ? (index + 1) : (startIdx + index + 1);
+                
+                const phaseData = getPhase(match.p);
+                
+                const isSelesai = match.status === 'selesai';
+                const bGugur = isSelesai && match.winnerSide === 'merah';
+                const rGugur = isSelesai && match.winnerSide === 'biru';
+
+                const blueBoxClass = bGugur ? 'gugur-block' : 'bg-blue-600 text-white';
+                const blueTextClass = bGugur ? 'gugur-text' : '';
+                
+                const redBoxClass = rGugur ? 'gugur-block' : 'bg-red-600 text-white';
+                const redTextClass = rGugur ? 'gugur-text' : '';
+
+                tr.querySelector('.col-no').innerText = globalIndex;
+                
+                tr.querySelector('.col-phase').className = `col-phase p-3 border-r border-slate-200 text-center text-[10px] font-black uppercase leading-tight ${phaseData.class}`;
+                tr.querySelector('.col-phase').innerHTML = phaseData.name.replace(' ', '<br>');
+                
+                tr.querySelector('.col-partai').innerText = match.p || '-';
+                tr.querySelector('.col-kelas').innerText = `${match.kelas || ''} ${match.cat || ''} ${match.gender || ''}`.trim() || '-';
+
+                tr.querySelector('.col-blue-box').className = `col-blue-box p-3 border-r border-slate-200 text-center transition-colors ${blueBoxClass}`;
+                tr.querySelector('.col-blue-name').className = `col-blue-name font-black text-sm uppercase ${blueTextClass}`;
+                tr.querySelector('.col-blue-name').innerText = match.b || 'BYE';
+                tr.querySelector('.col-blue-kontingen').className = `col-blue-kontingen text-[9px] mt-1 font-semibold opacity-90 ${blueTextClass}`;
+                tr.querySelector('.col-blue-kontingen').innerText = match.kb || '-';
+
+                tr.querySelector('.col-red-box').className = `col-red-box p-3 border-r border-slate-200 text-center transition-colors ${redBoxClass}`;
+                tr.querySelector('.col-red-name').className = `col-red-name font-black text-sm uppercase ${redTextClass}`;
+                tr.querySelector('.col-red-name').innerText = match.m || 'BYE';
+                tr.querySelector('.col-red-kontingen').className = `col-red-kontingen text-[9px] mt-1 font-semibold opacity-90 ${redTextClass}`;
+                tr.querySelector('.col-red-kontingen').innerText = match.km || '-';
+            });
+        }
+
+        // -------------------------------------------------------------
+        // LOGIKA CETAK PDF (NATIVE PRINT)
+        // -------------------------------------------------------------
+        window.cetakPDF = function() {
+            if (operatorPoolMatches.length === 0 && tandingMatches.length === 0) {
+                alert("Tidak ada data jadwal untuk dicetak!");
+                return;
+            }
+
+            isPrinting = true;
+            forceRebuild();
+            renderTandingTable(); 
+
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
+
+        window.onafterprint = function() {
+            isPrinting = false;
+            forceRebuild();
+            renderTandingTable();
+        }
+    </script>
+</body>
+</html>
